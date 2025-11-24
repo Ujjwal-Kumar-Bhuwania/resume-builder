@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Quick Test Check</title>
+  <style>
+    body { font-family: monospace; padding: 20px; }
+    .pass { color: green; }
+    .fail { color: red; }
+  </style>
+</head>
+<body>
+  <h1>Quick Element Check</h1>
+  <div id="results"></div>
+  
+  <iframe id="appFrame" src="index.html" style="display:none;"></iframe>
+  
+  <script>
+    window.addEventListener('load', () => {
+      const frame = document.getElementById('appFrame');
+      
+      setTimeout(() => {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        const results = document.getElementById('results');
+        
+        const checks = [
+          { name: 'Email input exists', check: () => !!doc.getElementById('email') },
+          { name: 'Email has type="email"', check: () => doc.getElementById('email')?.type === 'email' },
+          { name: 'Font selector exists', check: () => !!doc.getElementById('fontSelect') },
+          { name: 'Font selector has 7 options', check: () => doc.getElementById('fontSelect')?.options.length >= 7 },
+          { name: 'Line spacing selector exists', check: () => !!doc.getElementById('lineSpacingSelect') },
+          { name: 'Line spacing has 4 options', check: () => doc.getElementById('lineSpacingSelect')?.options.length >= 4 },
+          { name: 'Highlight button exists', check: () => !!doc.getElementById('highlightBtn') },
+          { name: 'Template selector exists', check: () => !!doc.getElementById('templateSelect') },
+          { name: 'Template has 5 options', check: () => doc.getElementById('templateSelect')?.options.length >= 5 },
+          { name: 'Preview container exists', check: () => !!doc.getElementById('resumePreview') },
+        ];
+        
+        let html = '<h2>Element Checks:</h2>';
+        checks.forEach(item => {
+          const passed = item.check();
+          html += `<div class="${passed ? 'pass' : 'fail'}">${passed ? '✅' : '❌'} ${item.name}</div>`;
+        });
+        
+        results.innerHTML = html;
+        
+        // Log to console too
+        console.log('=== Element Check Results ===');
+        checks.forEach(item => {
+          const passed = item.check();
+          console.log(`${passed ? '✅' : '❌'} ${item.name}`);
+        });
+        
+      }, 2000);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pro Resume Builder</title>
+  <meta name="description" content="Build a professional resume easily. Live preview, templates, and one-click PDF export." />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            accent: {
+              DEFAULT: '#2563eb',
+              blue: '#2563eb',
+              emerald: '#10b981',
+              rose: '#e11d48',
+              amber: '#f59e0b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- html2pdf for exporting -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous"></script>
+  <script>
+    // Debug: Check if html2pdf loads
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        if (typeof html2pdf !== 'undefined') {
+          console.log('✅ html2pdf loaded successfully');
+        } else {
+          console.error('❌ html2pdf failed to load');
+          console.log('Attempting to load from alternative CDN...');
+        }
+      }, 2000);
+    });
+  </script>
+  <!-- pdf.js for client-side PDF text extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
+  <!-- mammoth.js for DOCX to text -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js" crossorigin="anonymous"></script>
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" />
+  <style>
+    /* Printable page sizing */
+    .a4 {
+      width: 210mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      padding: 18mm;
+      background: white;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    /* Content overflow indicator */
+    .a4::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 20px;
+      background: linear-gradient(transparent, rgba(239, 68, 68, 0.1));
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    
+    .a4.content-overflow::after {
+      opacity: 1;
+    }
+    /* Dynamic accent color mapping */
+    .accent-blue .text-accent { color: #2563eb; }
+    .accent-blue .bg-accent { background-color: #2563eb; }
+    .accent-blue .border-accent { border-color: #2563eb; }
+
+    .accent-emerald .text-accent { color: #10b981; }
+    .accent-emerald .bg-accent { background-color: #10b981; }
+    .accent-emerald .border-accent { border-color: #10b981; }
+
+    .accent-rose .text-accent { color: #e11d48; }
+    .accent-rose .bg-accent { background-color: #e11d48; }
+    .accent-rose .border-accent { border-color: #e11d48; }
+
+    .accent-amber .text-accent { color: #f59e0b; }
+    .accent-amber .bg-accent { background-color: #f59e0b; }
+    .accent-amber .border-accent { border-color: #f59e0b; }
+
+    /* Font families */
+    .font-system, .font-system * { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; }
+    .font-serif, .font-serif * { font-family: "Times New Roman", Times, serif !important; }
+    .font-sans, .font-sans * { font-family: Arial, Helvetica, sans-serif !important; }
+    .font-mono, .font-mono * { font-family: "Courier New", Courier, monospace !important; }
+    .font-georgia, .font-georgia * { font-family: Georgia, serif !important; }
+    .font-palatino, .font-palatino * { font-family: "Palatino Linotype", "Book Antiqua", Palatino, serif !important; }
+    .font-garamond, .font-garamond * { font-family: Garamond, "Garamond MT", serif !important; }
+
+    /* Line spacing */
+    .spacing-normal, .spacing-normal * { line-height: 1.5 !important; }
+    .spacing-compact, .spacing-compact * { line-height: 1.3 !important; }
+    .spacing-relaxed, .spacing-relaxed * { line-height: 1.6 !important; }
+    .spacing-loose, .spacing-loose * { line-height: 1.8 !important; }
+
+    /* Highlight styles */
+    .highlight-active {
+      background-color: #fef08a !important;
+      padding: 2px 4px;
+      border-radius: 2px;
+    }
+    .highlight-mode-on {
+      background-color: #fef08a;
+      border-color: #eab308;
+    }
+
+    @media print {
+      body { margin: 0; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <header class="no-print sticky top-0 z-10 bg-white/70 backdrop-blur border-b border-slate-200">
+    <div class="mx-auto max-w-7xl px-4 py-3 flex flex-wrap items-center gap-3">
+      <h1 class="text-xl font-semibold">Pro Resume Builder</h1>
+      <div class="ml-auto flex flex-wrap items-center gap-2">
+        <select id="templateSelect" class="px-3 py-2 rounded border border-slate-300">
+          <option value="classic">Classic</option>
+          <option value="minimal">Minimal</option>
+          <option value="modern">Modern Sidebar</option>
+          <option value="ats">ATS</option>
+          <option value="timeline">Timeline</option>
+        </select>
+        <select id="accentSelect" class="px-3 py-2 rounded border border-slate-300">
+          <option value="accent-blue">Blue</option>
+          <option value="accent-emerald">Green</option>
+          <option value="accent-rose">Rose</option>
+          <option value="accent-amber">Amber</option>
+        </select>
+        <select id="fontSelect" class="px-3 py-2 rounded border border-slate-300" title="Font Family">
+          <option value="system">System Font</option>
+          <option value="serif">Serif (Times)</option>
+          <option value="sans">Sans-Serif (Arial)</option>
+          <option value="mono">Monospace</option>
+          <option value="georgia">Georgia</option>
+          <option value="palatino">Palatino</option>
+          <option value="garamond">Garamond</option>
+        </select>
+        <select id="lineSpacingSelect" class="px-3 py-2 rounded border border-slate-300" title="Line Spacing">
+          <option value="normal">Normal Spacing</option>
+          <option value="compact">Compact (1.3)</option>
+          <option value="relaxed">Relaxed (1.6)</option>
+          <option value="loose">Loose (1.8)</option>
+        </select>
+        <button id="btnHighlight" class="px-3 py-2 rounded border border-slate-300 hover:bg-slate-100" title="Toggle Highlight Mode">
+          <i class="fas fa-highlighter"></i> Highlight
+        </button>
+        <select id="exampleSelect" class="px-3 py-2 rounded border border-slate-300">
+          <option value="none">Examples</option>
+          <option value="classic">Classic Example</option>
+          <option value="minimal">Minimal Example</option>
+          <option value="modern">Modern Example</option>
+          <option value="ats">ATS Example</option>
+          <option value="timeline">Timeline Example</option>
+        </select>
+        <button id="btnSample" class="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 border">Load sample</button>
+        <button id="btnSave" class="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 border">Save</button>
+        <button id="btnLoad" class="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 border">Load</button>
+        <input id="fileImport" type="file" accept="application/json" class="hidden" />
+        <button id="btnExportJSON" class="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 border">Export JSON</button>
+        <button id="btnPDF" class="px-3 py-2 rounded bg-accent text-white hover:opacity-90">Export PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Form column -->
+    <section class="no-print space-y-6">
+      <!-- Basics -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="p-4 border-b flex items-center justify-between">
+          <h2 class="font-semibold">Basics</h2>
+        </div>
+        <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm mb-1">Full Name</label>
+            <input id="fullName" class="w-full px-3 py-2 rounded border" placeholder="John Doe" />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Title</label>
+            <input id="title" class="w-full px-3 py-2 rounded border" placeholder="Senior Software Engineer" />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Email</label>
+            <input id="email" type="email" class="w-full px-3 py-2 rounded border" placeholder="john@doe.com" />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Phone</label>
+            <input id="phone" class="w-full px-3 py-2 rounded border" placeholder="+1 555 123 4567" />
+          </div>
+          <div>
+            <label class="block text-sm mb-1">Location</label>
+            <input id="location" class="w-full px-3 py-2 rounded border" placeholder="San Francisco, CA" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm mb-1">Summary</label>
+            <textarea id="summary" rows="4" class="w-full px-3 py-2 rounded border" placeholder="Brief summary highlighting your experience and strengths."></textarea>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm mb-2">Links</label>
+            <div id="linksList" class="space-y-3"></div>
+            <button data-add="links" class="mt-2 px-3 py-2 rounded bg-slate-100 border">+ Add Link</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Experience -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="p-4 border-b flex items-center justify-between">
+          <h2 class="font-semibold">Experience</h2>
+          <button data-add="experience" class="px-3 py-2 rounded bg-slate-100 border">+ Add</button>
+        </div>
+        <div id="experienceList" class="p-4 space-y-4"></div>
+      </div>
+
+      <!-- Education -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="p-4 border-b flex items-center justify-between">
+          <h2 class="font-semibold">Education</h2>
+          <button data-add="education" class="px-3 py-2 rounded bg-slate-100 border">+ Add</button>
+        </div>
+        <div id="educationList" class="p-4 space-y-4"></div>
+      </div>
+
+      <!-- Projects -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="p-4 border-b flex items-center justify-between">
+          <h2 class="font-semibold">Projects</h2>
+          <button data-add="projects" class="px-3 py-2 rounded bg-slate-100 border">+ Add</button>
+        </div>
+        <div id="projectsList" class="p-4 space-y-4"></div>
+      </div>
+
+      <!-- Skills & Certifications -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="p-4 border-b flex items-center justify-between">
+          <h2 class="font-semibold">Skills & Certifications</h2>
+        </div>
+        <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-medium">Skills</h3>
+              <button data-add="skills" class="px-3 py-2 rounded bg-slate-100 border">+ Add</button>
+            </div>
+            <div id="skillsList" class="space-y-3"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-medium">Certifications</h3>
+              <button data-add="certifications" class="px-3 py-2 rounded bg-slate-100 border">+ Add</button>
+            </div>
+            <div id="certificationsList" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ATS Analyzer -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="p-4 border-b flex items-center justify-between">
+          <h2 class="font-semibold">ATS Analyzer</h2>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-sm mb-1">Role Pack</label>
+              <select id="roleSelect" class="w-full px-3 py-2 rounded border">
+                <option value="none">General</option>
+                <option value="frontend">Frontend</option>
+                <option value="backend">Backend</option>
+                <option value="fullstack">Full-Stack</option>
+                <option value="data">Data/ML</option>
+                <option value="devops">DevOps/Cloud</option>
+              </select>
+            </div>
+            <div class="md:col-span-2 flex items-end gap-3">
+              <label class="inline-flex items-center gap-2 text-sm"><input id="jdPreferredLower" type="checkbox" checked /> Treat "Preferred" as lower weight</label>
+              <button id="btnSuggestSummary" class="px-3 py-2 rounded border">Suggest Summary</button>
+            </div>
+          </div>
+          <label class="block text-sm mb-1">Paste Job Description (JD)</label>
+          <textarea id="jdInput" rows="8" class="w-full px-3 py-2 rounded border" placeholder="Paste the Job Description here to analyze your resume against it."></textarea>
+          <div class="flex items-center gap-2">
+            <button id="btnATSAnalyze" class="px-3 py-2 rounded bg-accent text-white">Analyze ATS Fit</button>
+            <span class="text-sm text-slate-600">Results appear on the right preview panel.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Import Existing Resume -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="p-4 border-b flex items-center justify-between">
+          <h2 class="font-semibold">Import Existing Resume</h2>
+        </div>
+        <div class="p-4 space-y-3">
+          <div id="dropZone" class="w-full border-2 border-dashed border-slate-300 rounded p-4 text-center text-sm text-slate-600 cursor-pointer hover:bg-slate-50">
+            Drop your .pdf/.docx/.txt here or click to choose a file
+          </div>
+          <input id="resumeFile" type="file" accept=".pdf,.docx,.txt" class="hidden" />
+          <div class="flex flex-wrap gap-2 items-center">
+            <button id="btnExtractResume" class="px-3 py-2 rounded border bg-slate-100">Extract Text</button>
+            <button id="btnATSupl" class="px-3 py-2 rounded bg-accent text-white">Analyze JD vs Uploaded</button>
+            <button id="btnPreviewParsed" class="px-3 py-2 rounded border">Preview Parsed</button>
+            <button id="btnAutofillFromResume" class="px-3 py-2 rounded border">Apply Auto-Fill</button>
+            <div class="ml-auto flex items-center gap-2 text-sm">
+              <span class="text-slate-600">Mode:</span>
+              <label class="inline-flex items-center gap-1"><input type="radio" name="autofillMode" value="merge" checked /> <span>Merge</span></label>
+              <label class="inline-flex items-center gap-1"><input type="radio" name="autofillMode" value="replace" /> <span>Replace</span></label>
+            </div>
+          </div>
+          <label class="block text-sm">Extracted Text Preview</label>
+          <textarea id="extractedText" rows="8" class="w-full px-3 py-2 rounded border" placeholder="Extracted text will appear here for review."></textarea>
+          <div id="parsedSummary" class="bg-slate-50 border rounded p-3 text-sm hidden"></div>
+          <div class="flex justify-end gap-2">
+            <button id="btnApplySelected" class="px-3 py-2 rounded border hidden">Apply Selected</button>
+          </div>
+          <p class="text-xs text-slate-500">Note: Extraction is best-effort. PDFs with complex layouts may not extract perfectly.</p>
+        </div>
+      </div>
+
+      <!-- Cover Letter Generator -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="p-4 border-b flex items-center justify-between">
+          <h2 class="font-semibold">Cover Letter</h2>
+        </div>
+        <div class="p-4 space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm mb-1">Company</label>
+              <input id="clCompany" class="w-full px-3 py-2 rounded border" placeholder="Acme Corp" />
+            </div>
+            <div>
+              <label class="block text-sm mb-1">Role Title</label>
+              <input id="clRole" class="w-full px-3 py-2 rounded border" placeholder="Senior Software Engineer" />
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnGenerateCL" class="px-3 py-2 rounded bg-slate-100 border">Generate from Resume + JD</button>
+            <button id="btnExportCL" class="px-3 py-2 rounded bg-accent text-white">Export CL as PDF</button>
+          </div>
+          <label class="block text-sm">Cover Letter Draft</label>
+          <textarea id="clOutput" rows="10" class="w-full px-3 py-2 rounded border" placeholder="Your generated cover letter will appear here."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preview column -->
+    <section>
+      <div id="previewContainer" class="bg-slate-100 rounded-xl p-4 border border-slate-200">
+        <div id="resumePreview" class="a4 mx-auto bg-white"></div>
+        <div id="atsResult" class="mt-4 bg-white border border-slate-200 rounded p-4 text-sm"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Templates for dynamic fields -->
+  <template id="tpl-link">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end border p-3 rounded">
+      <div>
+        <label class="block text-sm mb-1">Label</label>
+        <input data-field="label" class="w-full px-3 py-2 rounded border" placeholder="LinkedIn" />
+      </div>
+      <div class="md:col-span-2">
+        <label class="block text-sm mb-1">URL</label>
+        <input data-field="url" class="w-full px-3 py-2 rounded border" placeholder="https://linkedin.com/in/username" />
+      </div>
+      <button data-remove class="text-red-600 hover:underline text-sm">Remove</button>
+    </div>
+  </template>
+
+  <template id="tpl-experience">
+    <div class="border rounded p-4 space-y-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm mb-1">Company</label>
+          <input data-field="company" class="w-full px-3 py-2 rounded border" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Role</label>
+          <input data-field="role" class="w-full px-3 py-2 rounded border" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Start</label>
+          <input data-field="start" class="w-full px-3 py-2 rounded border" placeholder="Jan 2022" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">End</label>
+          <input data-field="end" class="w-full px-3 py-2 rounded border" placeholder="Present" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Location</label>
+          <input data-field="location" class="w-full px-3 py-2 rounded border" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm mb-1">Highlights (one per line)</label>
+        <textarea data-field="bullets" rows="3" class="w-full px-3 py-2 rounded border" placeholder="Led X, improved Y by Z%\nBuilt ..."></textarea>
+      </div>
+      <div class="flex justify-between">
+        <div></div>
+        <button data-remove class="text-red-600 hover:underline text-sm">Remove</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-education">
+    <div class="border rounded p-4 space-y-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm mb-1">School</label>
+          <input data-field="school" class="w-full px-3 py-2 rounded border" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Degree</label>
+          <input data-field="degree" class="w-full px-3 py-2 rounded border" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Start</label>
+          <input data-field="start" class="w-full px-3 py-2 rounded border" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">End</label>
+          <input data-field="end" class="w-full px-3 py-2 rounded border" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm mb-1">Details</label>
+        <textarea data-field="details" rows="2" class="w-full px-3 py-2 rounded border"></textarea>
+      </div>
+      <div class="flex justify-between">
+        <div></div>
+        <button data-remove class="text-red-600 hover:underline text-sm">Remove</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-project">
+    <div class="border rounded p-4 space-y-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm mb-1">Project</label>
+          <input data-field="name" class="w-full px-3 py-2 rounded border" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Role</label>
+          <input data-field="role" class="w-full px-3 py-2 rounded border" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-sm mb-1">Link</label>
+          <input data-field="link" class="w-full px-3 py-2 rounded border" placeholder="https://..." />
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm mb-1">Highlights (one per line)</label>
+        <textarea data-field="bullets" rows="3" class="w-full px-3 py-2 rounded border"></textarea>
+      </div>
+      <div class="flex justify-between">
+        <div></div>
+        <button data-remove class="text-red-600 hover:underline text-sm">Remove</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-skill">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end border p-3 rounded">
+      <div class="md:col-span-2">
+        <label class="block text-sm mb-1">Skill</label>
+        <input data-field="name" class="w-full px-3 py-2 rounded border" placeholder="React" />
+      </div>
+      <div>
+        <label class="block text-sm mb-1">Level</label>
+        <select data-field="level" class="w-full px-3 py-2 rounded border">
+          <option>Beginner</option>
+          <option>Intermediate</option>
+          <option>Advanced</option>
+          <option>Expert</option>
+        </select>
+      </div>
+      <button data-remove class="text-red-600 hover:underline text-sm">Remove</button>
+    </div>
+  </template>
+
+  <template id="tpl-cert">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end border p-3 rounded">
+      <div>
+        <label class="block text-sm mb-1">Name</label>
+        <input data-field="name" class="w-full px-3 py-2 rounded border" placeholder="AWS Solutions Architect" />
+      </div>
+      <div>
+        <label class="block text-sm mb-1">Issuer</label>
+        <input data-field="issuer" class="w-full px-3 py-2 rounded border" placeholder="Amazon" />
+      </div>
+      <div>
+        <label class="block text-sm mb-1">Year</label>
+        <input data-field="year" class="w-full px-3 py-2 rounded border" placeholder="2024" />
+      </div>
+      <button data-remove class="text-red-600 hover:underline text-sm">Remove</button>
+    </div>
+  </template>
+
+  <!-- App Script -->
+  <script src="src/js/app.js"></script>
+</body>
+</html>

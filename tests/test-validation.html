@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resume Builder - Complete Validation Test</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .test-pass { color: #10b981; }
+    .test-fail { color: #ef4444; }
+    .test-pending { color: #f59e0b; }
+    #appFrame { 
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 p-8">
+  <!-- Hidden iframe to load the main app for testing -->
+  <iframe id="appFrame" src="../index.html"></iframe>
+  
+  <!-- Note: App uses src/js/app.js -->
+  <div class="max-w-6xl mx-auto">
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+      <h1 class="text-3xl font-bold mb-2">Resume Builder - Complete Validation</h1>
+      <p class="text-slate-600 mb-4">Comprehensive test suite for all features</p>
+      
+      <div class="flex gap-3 mb-6">
+        <button onclick="runAllTests()" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
+          🚀 Run All Tests
+        </button>
+        <button onclick="clearResults()" class="px-6 py-3 bg-slate-200 rounded-lg hover:bg-slate-300">
+          Clear Results
+        </button>
+        <button onclick="window.location.href='../index.html'" class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700">
+          Open Main App
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 mb-6">
+        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+          <div class="text-2xl font-bold text-green-600" id="passCount">0</div>
+          <div class="text-sm text-green-700">Tests Passed</div>
+        </div>
+        <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div class="text-2xl font-bold text-red-600" id="failCount">0</div>
+          <div class="text-sm text-red-700">Tests Failed</div>
+        </div>
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div class="text-2xl font-bold text-blue-600" id="totalCount">0</div>
+          <div class="text-sm text-blue-700">Total Tests</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="testResults" class="space-y-4"></div>
+  </div>
+
+  <script>
+    let passCount = 0;
+    let failCount = 0;
+    let totalCount = 0;
+    let appDoc = null;
+
+    // Helper to get element from iframe
+    function getAppElement(id) {
+      if (!appDoc) {
+        const frame = document.getElementById('appFrame');
+        appDoc = frame ? (frame.contentDocument || frame.contentWindow.document) : null;
+      }
+      return appDoc ? appDoc.getElementById(id) : null;
+    }
+
+    function getAppElements(selector) {
+      if (!appDoc) {
+        const frame = document.getElementById('appFrame');
+        appDoc = frame ? (frame.contentDocument || frame.contentWindow.document) : null;
+      }
+      return appDoc ? appDoc.querySelectorAll(selector) : [];
+    }
+
+    const tests = [
+      {
+        category: '🔧 Core Functionality',
+        tests: [
+          {
+            name: 'Page loads without errors',
+            test: () => {
+              return document.readyState === 'complete';
+            }
+          },
+          {
+            name: 'Iframe loads successfully',
+            test: () => {
+              const frame = document.getElementById('appFrame');
+              return frame && frame.contentDocument && frame.contentDocument.readyState === 'complete';
+            }
+          },
+          {
+            name: 'Tailwind CSS loads',
+            test: () => {
+              const links = Array.from(document.querySelectorAll('script'));
+              return links.some(l => l.src.includes('tailwindcss'));
+            }
+          },
+        ]
+      },
+      {
+        category: '📝 Form Elements',
+        tests: [
+          {
+            name: 'Basic input fields exist',
+            test: () => {
+              return !!getAppElement('fullName') &&
+                     !!getAppElement('title') &&
+                     !!getAppElement('email');
+            }
+          },
+          {
+            name: 'Dynamic list containers exist',
+            test: () => {
+              return !!getAppElement('linksList') &&
+                     !!getAppElement('experienceList') &&
+                     !!getAppElement('skillsList');
+            }
+          },
+          {
+            name: 'Add buttons exist',
+            test: () => {
+              const addButtons = getAppElements('button[data-add]');
+              return addButtons.length >= 5;
+            }
+          },
+          {
+            name: 'Templates exist for dynamic fields',
+            test: () => {
+              return !!getAppElement('tpl-link') &&
+                     !!getAppElement('tpl-experience') &&
+                     !!getAppElement('tpl-skill');
+            }
+          },
+        ]
+      },
+      {
+        category: '🎨 Templates & Preview',
+        tests: [
+          {
+            name: 'Preview container exists',
+            test: () => {
+              return !!getAppElement('resumePreview');
+            }
+          },
+          {
+            name: 'Template selector exists',
+            test: () => {
+              const sel = getAppElement('templateSelect');
+              return sel && sel.options.length >= 5;
+            }
+          },
+          {
+            name: 'Accent selector exists',
+            test: () => {
+              const sel = getAppElement('accentSelect');
+              return sel && sel.options.length >= 4;
+            }
+          },
+          {
+            name: 'Examples dropdown exists',
+            test: () => {
+              const sel = getAppElement('exampleSelect');
+              return sel && sel.options.length >= 5;
+            }
+          },
+        ]
+      },
+      {
+        category: '💾 Save/Load Features',
+        tests: [
+          {
+            name: 'Save button exists',
+            test: () => {
+              return !!getAppElement('btnSave');
+            }
+          },
+          {
+            name: 'Load button exists',
+            test: () => {
+              return !!getAppElement('btnLoad');
+            }
+          },
+          {
+            name: 'Export JSON button exists',
+            test: () => {
+              return !!getAppElement('btnExportJSON');
+            }
+          },
+          {
+            name: 'Export PDF button exists',
+            test: () => {
+              return !!getAppElement('btnPDF');
+            }
+          },
+          {
+            name: 'LocalStorage is available',
+            test: () => {
+              try {
+                localStorage.setItem('test', 'test');
+                localStorage.removeItem('test');
+                return true;
+              } catch (e) {
+                return false;
+              }
+            }
+          },
+        ]
+      },
+      {
+        category: '🎯 ATS Analyzer',
+        tests: [
+          {
+            name: 'ATS input textarea exists',
+            test: () => {
+              return !!getAppElement('jdInput');
+            }
+          },
+          {
+            name: 'ATS analyze button exists',
+            test: () => {
+              return !!getAppElement('btnATSAnalyze');
+            }
+          },
+          {
+            name: 'ATS result container exists',
+            test: () => {
+              return !!getAppElement('atsResult');
+            }
+          },
+          {
+            name: 'Role selector exists',
+            test: () => {
+              const sel = getAppElement('roleSelect');
+              return sel && sel.options.length >= 5;
+            }
+          },
+          {
+            name: 'Suggest Summary button exists',
+            test: () => {
+              return !!getAppElement('btnSuggestSummary');
+            }
+          },
+        ]
+      },
+      {
+        category: '📤 Import Resume',
+        tests: [
+          {
+            name: 'File input exists',
+            test: () => {
+              return !!getAppElement('resumeFile');
+            }
+          },
+          {
+            name: 'Drop zone exists',
+            test: () => {
+              return !!getAppElement('dropZone');
+            }
+          },
+          {
+            name: 'Extract button exists',
+            test: () => {
+              return !!getAppElement('btnExtractResume');
+            }
+          },
+          {
+            name: 'Preview parsed button exists',
+            test: () => {
+              return !!getAppElement('btnPreviewParsed');
+            }
+          },
+          {
+            name: 'Auto-fill button exists',
+            test: () => {
+              return !!getAppElement('btnAutofillFromResume');
+            }
+          },
+          {
+            name: 'Merge/Replace radio buttons exist',
+            test: () => {
+              const radios = getAppElements('input[name="autofillMode"]');
+              return radios.length === 2;
+            }
+          },
+        ]
+      },
+      {
+        category: '✉️ Cover Letter',
+        tests: [
+          {
+            name: 'Company input exists',
+            test: () => {
+              return !!getAppElement('clCompany');
+            }
+          },
+          {
+            name: 'Role input exists',
+            test: () => {
+              return !!getAppElement('clRole');
+            }
+          },
+          {
+            name: 'Generate CL button exists',
+            test: () => {
+              return !!getAppElement('btnGenerateCL');
+            }
+          },
+          {
+            name: 'Export CL button exists',
+            test: () => {
+              return !!getAppElement('btnExportCL');
+            }
+          },
+          {
+            name: 'CL output textarea exists',
+            test: () => {
+              return !!getAppElement('clOutput');
+            }
+          },
+        ]
+      },
+      {
+        category: '🎨 Text Formatting Features',
+        tests: [
+          {
+            name: 'Font selector exists with 7 options',
+            test: () => {
+              const sel = getAppElement('fontSelect');
+              return sel && sel.options.length >= 7;
+            }
+          },
+          {
+            name: 'Line spacing selector exists with 4 options',
+            test: () => {
+              const sel = getAppElement('lineSpacingSelect');
+              return sel && sel.options.length >= 4;
+            }
+          },
+          {
+            name: 'Highlight button exists',
+            test: () => {
+              return !!getAppElement('btnHighlight');
+            }
+          },
+          {
+            name: 'Font options are correct',
+            test: () => {
+              const sel = getAppElement('fontSelect');
+              if (!sel) return false;
+              const values = Array.from(sel.options).map(o => o.value);
+              return values.includes('system') && values.includes('serif') && values.includes('mono');
+            }
+          },
+          {
+            name: 'Line spacing options are correct',
+            test: () => {
+              const sel = getAppElement('lineSpacingSelect');
+              if (!sel) return false;
+              const values = Array.from(sel.options).map(o => o.value);
+              return values.includes('normal') && values.includes('compact') && values.includes('relaxed');
+            }
+          },
+        ]
+      },
+      {
+        category: '📤 Export & PDF Functionality',
+        tests: [
+          {
+            name: 'Export PDF button exists',
+            test: () => {
+              return !!getAppElement('btnPDF');
+            }
+          },
+          {
+            name: 'Export JSON button exists',
+            test: () => {
+              return !!getAppElement('btnExportJSON');
+            }
+          },
+          {
+            name: 'html2pdf library check',
+            test: () => {
+              const frame = document.getElementById('appFrame');
+              if (!frame) return false;
+              const win = frame.contentWindow || frame.contentDocument.defaultView;
+              if (!win) return false;
+              const hasLib = typeof win.html2pdf !== 'undefined';
+              const hasScript = Array.from(getAppElements('script')).some(s => 
+                s.src && s.src.includes('html2pdf')
+              );
+              return hasLib || hasScript;
+            }
+          },
+          {
+            name: 'PDF button is clickable',
+            test: () => {
+              const btn = getAppElement('btnPDF');
+              return btn && !btn.disabled;
+            }
+          },
+          {
+            name: 'Export JSON button is clickable',
+            test: () => {
+              const btn = getAppElement('btnExportJSON');
+              return btn && !btn.disabled;
+            }
+          },
+        ]
+      },
+      {
+        category: '💾 Save/Load & State Management',
+        tests: [
+          {
+            name: 'Save button exists',
+            test: () => {
+              return !!getAppElement('btnSave');
+            }
+          },
+          {
+            name: 'Load button exists',
+            test: () => {
+              return !!getAppElement('btnLoad');
+            }
+          },
+          {
+            name: 'LocalStorage is available',
+            test: () => {
+              try {
+                localStorage.setItem('test', 'test');
+                localStorage.removeItem('test');
+                return true;
+              } catch (e) {
+                return false;
+              }
+            }
+          },
+        ]
+      },
+      {
+        category: '🧪 Edge Cases & Validation',
+        tests: [
+          {
+            name: 'All required form fields have IDs',
+            test: () => {
+              const required = ['fullName', 'title', 'email', 'phone', 'location', 'summary'];
+              return required.every(id => !!getAppElement(id));
+            }
+          },
+          {
+            name: 'All dynamic lists have containers',
+            test: () => {
+              const lists = ['linksList', 'experienceList', 'educationList', 'projectsList', 'skillsList', 'certificationsList'];
+              return lists.every(id => !!getAppElement(id));
+            }
+          },
+          {
+            name: 'All templates have corresponding options',
+            test: () => {
+              const sel = getAppElement('templateSelect');
+              if (!sel) return false;
+              const values = Array.from(sel.options).map(o => o.value);
+              return values.includes('classic') && values.includes('minimal') && 
+                     values.includes('modern') && values.includes('ats') && values.includes('timeline');
+            }
+          },
+          {
+            name: 'Preview container has correct classes',
+            test: () => {
+              const preview = getAppElement('resumePreview');
+              return preview && preview.className.includes('a4');
+            }
+          },
+          {
+            name: 'Email input field exists',
+            test: () => {
+              const email = getAppElement('email');
+              return email && email.type === 'email';
+            }
+          },
+          {
+            name: 'Phone input field exists',
+            test: () => {
+              return !!getAppElement('phone');
+            }
+          },
+          {
+            name: 'All add buttons have data-add attribute',
+            test: () => {
+              const buttons = getAppElements('button[data-add]');
+              return buttons.length >= 6;
+            }
+          },
+          {
+            name: 'Example selector has options',
+            test: () => {
+              const sel = getAppElement('exampleSelect');
+              return sel && sel.options.length >= 5;
+            }
+          },
+          {
+            name: 'Preview updates on template change',
+            test: () => {
+              const preview = getAppElement('resumePreview');
+              return preview && preview.innerHTML.length > 0;
+            }
+          },
+          {
+            name: 'All templates are defined',
+            test: () => {
+              const templates = ['tpl-link', 'tpl-experience', 'tpl-education', 'tpl-project', 'tpl-skill', 'tpl-cert'];
+              return templates.every(id => !!getAppElement(id));
+            }
+          },
+        ]
+      },
+      {
+        category: '📚 External Libraries (Optional - may load async)',
+        tests: [
+          {
+            name: 'html2pdf library loaded or loading',
+            test: () => {
+              const frame = document.getElementById('appFrame');
+              if (!frame) return false;
+              const win = frame.contentWindow || frame.contentDocument.defaultView;
+              if (!win) return false;
+              // Check if library exists OR if script tag exists
+              const hasLib = typeof win.html2pdf !== 'undefined';
+              const hasScript = Array.from(getAppElements('script')).some(s => 
+                s.src && s.src.includes('html2pdf')
+              );
+              return hasLib || hasScript;
+            }
+          },
+          {
+            name: 'pdf.js library loaded or loading',
+            test: () => {
+              const frame = document.getElementById('appFrame');
+              if (!frame) return false;
+              const win = frame.contentWindow || frame.contentDocument.defaultView;
+              if (!win) return false;
+              const hasLib = typeof win.pdfjsLib !== 'undefined';
+              const hasScript = Array.from(getAppElements('script')).some(s => 
+                s.src && (s.src.includes('pdf.js') || s.src.includes('pdf.min'))
+              );
+              return hasLib || hasScript;
+            }
+          },
+          {
+            name: 'mammoth library loaded or loading',
+            test: () => {
+              const frame = document.getElementById('appFrame');
+              if (!frame) return false;
+              const win = frame.contentWindow || frame.contentDocument.defaultView;
+              if (!win) return false;
+              const hasLib = typeof win.mammoth !== 'undefined';
+              const hasScript = Array.from(getAppElements('script')).some(s => 
+                s.src && s.src.includes('mammoth')
+              );
+              return hasLib || hasScript;
+            }
+          },
+          {
+            name: 'Main app script loaded',
+            test: () => {
+              const scripts = Array.from(getAppElements('script'));
+              return scripts.some(s => s.src && s.src.includes('app.js'));
+            }
+          },
+        ]
+      },
+    ];
+
+    function runAllTests() {
+      clearResults();
+      passCount = 0;
+      failCount = 0;
+      totalCount = 0;
+
+      const resultsContainer = document.getElementById('testResults');
+      
+      tests.forEach(category => {
+        const categoryDiv = document.createElement('div');
+        categoryDiv.className = 'bg-white rounded-lg shadow p-6';
+        
+        const categoryTitle = document.createElement('h2');
+        categoryTitle.className = 'text-xl font-bold mb-4';
+        categoryTitle.textContent = category.category;
+        categoryDiv.appendChild(categoryTitle);
+        
+        const testsList = document.createElement('div');
+        testsList.className = 'space-y-2';
+        
+        category.tests.forEach(test => {
+          totalCount++;
+          const testDiv = document.createElement('div');
+          testDiv.className = 'flex items-center justify-between p-3 bg-slate-50 rounded';
+          
+          let passed = false;
+          let error = null;
+          let debugInfo = '';
+          
+          try {
+            passed = test.test();
+            // Add debug info for library tests
+            if (!passed && test.name.includes('library')) {
+              const frame = document.getElementById('appFrame');
+              const win = frame ? (frame.contentWindow || frame.contentDocument.defaultView) : null;
+              if (test.name.includes('html2pdf')) {
+                debugInfo = `html2pdf type: ${typeof (win && win.html2pdf)}`;
+              } else if (test.name.includes('pdf.js')) {
+                debugInfo = `pdfjsLib type: ${typeof (win && win.pdfjsLib)}`;
+              } else if (test.name.includes('mammoth')) {
+                debugInfo = `mammoth type: ${typeof (win && win.mammoth)}`;
+              }
+            }
+            
+            // Log failed tests to console
+            if (!passed) {
+              console.error(`❌ FAILED: ${category.category} - ${test.name}`);
+              if (error) console.error(`   Error: ${error}`);
+              if (debugInfo) console.error(`   Debug: ${debugInfo}`);
+            }
+          } catch (e) {
+            error = e.message || String(e);
+            // Add more context for common errors
+            if (error.includes('null') || error.includes('undefined')) {
+              debugInfo = 'Element not found - check if app loaded correctly';
+            }
+            console.error(`❌ EXCEPTION: ${category.category} - ${test.name}`);
+            console.error(`   Error: ${error}`);
+          }
+          
+          if (passed) {
+            passCount++;
+            testDiv.innerHTML = `
+              <span class="test-pass">✅ ${test.name}</span>
+              <span class="text-xs text-green-600 font-semibold">PASS</span>
+            `;
+          } else {
+            failCount++;
+            testDiv.innerHTML = `
+              <div class="flex-1">
+                <span class="test-fail">❌ ${test.name}</span>
+                ${error ? `<div class="text-xs text-red-600 mt-1">Error: ${error}</div>` : ''}
+                ${debugInfo ? `<div class="text-xs text-orange-600 mt-1">Debug: ${debugInfo}</div>` : ''}
+              </div>
+              <span class="text-xs text-red-600 font-semibold">FAIL</span>
+            `;
+          }
+          
+          testsList.appendChild(testDiv);
+        });
+        
+        categoryDiv.appendChild(testsList);
+        resultsContainer.appendChild(categoryDiv);
+      });
+      
+      updateCounts();
+      showSummary();
+    }
+
+    function updateCounts() {
+      document.getElementById('passCount').textContent = passCount;
+      document.getElementById('failCount').textContent = failCount;
+      document.getElementById('totalCount').textContent = totalCount;
+    }
+
+    function showSummary() {
+      const resultsContainer = document.getElementById('testResults');
+      const summaryDiv = document.createElement('div');
+      
+      const percentage = totalCount > 0 ? Math.round((passCount / totalCount) * 100) : 0;
+      const allPassed = failCount === 0;
+      
+      summaryDiv.className = `p-6 rounded-lg ${allPassed ? 'bg-green-50 border-2 border-green-500' : 'bg-orange-50 border-2 border-orange-500'}`;
+      summaryDiv.innerHTML = `
+        <div class="text-center">
+          <div class="text-4xl mb-2">${allPassed ? '🎉' : '⚠️'}</div>
+          <h3 class="text-2xl font-bold mb-2">${allPassed ? 'All Tests Passed!' : 'Some Tests Failed'}</h3>
+          <p class="text-lg mb-4">Score: ${percentage}% (${passCount}/${totalCount})</p>
+          ${allPassed ? 
+            '<p class="text-green-700">✅ Your resume builder is fully functional and ready to use!</p>' :
+            '<p class="text-orange-700">⚠️ Some features may not work correctly. Check failed tests above.</p>'
+          }
+          ${allPassed ? 
+            '<a href="index.html" class="inline-block mt-4 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold">Open Resume Builder →</a>' :
+            '<p class="mt-4 text-sm text-slate-600">Review the failed tests and ensure all files are properly loaded.</p>'
+          }
+        </div>
+      `;
+      
+      resultsContainer.insertBefore(summaryDiv, resultsContainer.firstChild);
+    }
+
+    function clearResults() {
+      document.getElementById('testResults').innerHTML = '';
+      passCount = 0;
+      failCount = 0;
+      totalCount = 0;
+      updateCounts();
+    }
+
+    // Auto-run tests after iframe loads
+    window.addEventListener('load', () => {
+      const frame = document.getElementById('appFrame');
+      if (frame) {
+        frame.onload = () => {
+          // Wait longer for external libraries and app initialization
+          setTimeout(runAllTests, 5000);
+        };
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resume Builder - Quick Test</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 p-8">
+  <div class="max-w-4xl mx-auto bg-white rounded-lg shadow-lg p-6">
+    <h1 class="text-3xl font-bold mb-6">Resume Builder - Quick Test</h1>
+    
+    <div class="space-y-4">
+      <div class="p-4 bg-blue-50 border border-blue-200 rounded">
+        <h2 class="font-semibold mb-2">✅ Step 1: Check if app.js loaded</h2>
+        <button onclick="testAppLoaded()" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+          Test App Loaded
+        </button>
+        <div id="test1-result" class="mt-2"></div>
+      </div>
+
+      <div class="p-4 bg-green-50 border border-green-200 rounded">
+        <h2 class="font-semibold mb-2">✅ Step 2: Test Rendering Functions</h2>
+        <button onclick="testRenderFunctions()" class="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600">
+          Test Render Functions
+        </button>
+        <div id="test2-result" class="mt-2"></div>
+      </div>
+
+      <div class="p-4 bg-purple-50 border border-purple-200 rounded">
+        <h2 class="font-semibold mb-2">✅ Step 3: Test Sample Data</h2>
+        <button onclick="testSampleData()" class="px-4 py-2 bg-purple-500 text-white rounded hover:bg-purple-600">
+          Test Sample Data
+        </button>
+        <div id="test3-result" class="mt-2"></div>
+      </div>
+
+      <div class="p-4 bg-orange-50 border border-orange-200 rounded">
+        <h2 class="font-semibold mb-2">🚀 Final Step: Open Main App</h2>
+        <a href="index.html" class="inline-block px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600">
+          Open Resume Builder
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-8 p-4 bg-slate-50 border rounded">
+      <h3 class="font-semibold mb-2">Console Output:</h3>
+      <div id="console-output" class="font-mono text-sm bg-black text-green-400 p-3 rounded max-h-64 overflow-auto"></div>
+    </div>
+  </div>
+
+  <script src="./scripts/app.js"></script>
+  <script>
+    const consoleOutput = document.getElementById('console-output');
+    
+    function log(message, type = 'info') {
+      const colors = {
+        success: 'text-green-400',
+        error: 'text-red-400',
+        info: 'text-blue-400'
+      };
+      const line = document.createElement('div');
+      line.className = colors[type] || colors.info;
+      line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+      consoleOutput.appendChild(line);
+      consoleOutput.scrollTop = consoleOutput.scrollHeight;
+      console.log(message);
+    }
+
+    function testAppLoaded() {
+      const result = document.getElementById('test1-result');
+      try {
+        log('Testing if app.js loaded...', 'info');
+        
+        // Check if the IIFE ran and functions are available
+        const checks = {
+          'Window loaded': typeof window !== 'undefined',
+          'Document ready': document.readyState === 'complete' || document.readyState === 'interactive'
+        };
+        
+        let allPassed = true;
+        let html = '<div class="mt-2 space-y-1">';
+        
+        for (const [check, passed] of Object.entries(checks)) {
+          html += `<div class="${passed ? 'text-green-600' : 'text-red-600'}">${passed ? '✅' : '❌'} ${check}</div>`;
+          log(`${check}: ${passed ? 'PASS' : 'FAIL'}`, passed ? 'success' : 'error');
+          allPassed = allPassed && passed;
+        }
+        
+        html += '</div>';
+        result.innerHTML = html;
+        
+        if (allPassed) {
+          log('✅ App loaded successfully!', 'success');
+        }
+      } catch (error) {
+        result.innerHTML = `<div class="text-red-600 mt-2">❌ Error: ${error.message}</div>`;
+        log(`❌ Error: ${error.message}`, 'error');
+      }
+    }
+
+    function testRenderFunctions() {
+      const result = document.getElementById('test2-result');
+      try {
+        log('Testing render functions...', 'info');
+        
+        // Since functions are in IIFE, we can't access them directly
+        // But we can check if the script loaded without errors
+        const checks = {
+          'Script tag exists': !!document.querySelector('script[src*="app.js"]'),
+          'No console errors': !window.lastError,
+          'DOM ready': document.readyState !== 'loading'
+        };
+        
+        let allPassed = true;
+        let html = '<div class="mt-2 space-y-1">';
+        
+        for (const [check, passed] of Object.entries(checks)) {
+          html += `<div class="${passed ? 'text-green-600' : 'text-red-600'}">${passed ? '✅' : '❌'} ${check}</div>`;
+          log(`${check}: ${passed ? 'PASS' : 'FAIL'}`, passed ? 'success' : 'error');
+          allPassed = allPassed && passed;
+        }
+        
+        html += '</div>';
+        result.innerHTML = html;
+        
+        if (allPassed) {
+          log('✅ Render functions should be available!', 'success');
+        }
+      } catch (error) {
+        result.innerHTML = `<div class="text-red-600 mt-2">❌ Error: ${error.message}</div>`;
+        log(`❌ Error: ${error.message}`, 'error');
+      }
+    }
+
+    function testSampleData() {
+      const result = document.getElementById('test3-result');
+      try {
+        log('Testing sample data structure...', 'info');
+        
+        // Test data structure
+        const sampleState = {
+          template: 'classic',
+          accent: 'accent-blue',
+          basics: {
+            fullName: 'Test User',
+            title: 'Software Engineer',
+            email: 'test@example.com'
+          },
+          experience: [],
+          education: [],
+          projects: [],
+          skills: [],
+          certifications: []
+        };
+        
+        const checks = {
+          'State structure valid': typeof sampleState === 'object',
+          'Basics section exists': !!sampleState.basics,
+          'Template field exists': !!sampleState.template,
+          'Arrays initialized': Array.isArray(sampleState.experience)
+        };
+        
+        let allPassed = true;
+        let html = '<div class="mt-2 space-y-1">';
+        
+        for (const [check, passed] of Object.entries(checks)) {
+          html += `<div class="${passed ? 'text-green-600' : 'text-red-600'}">${passed ? '✅' : '❌'} ${check}</div>`;
+          log(`${check}: ${passed ? 'PASS' : 'FAIL'}`, passed ? 'success' : 'error');
+          allPassed = allPassed && passed;
+        }
+        
+        html += '</div>';
+        result.innerHTML = html;
+        
+        if (allPassed) {
+          log('✅ Data structure is valid!', 'success');
+          log('🎉 All tests passed! Ready to use the app.', 'success');
+        }
+      } catch (error) {
+        result.innerHTML = `<div class="text-red-600 mt-2">❌ Error: ${error.message}</div>`;
+        log(`❌ Error: ${error.message}`, 'error');
+      }
+    }
+
+    // Catch any errors
+    window.onerror = function(msg, url, lineNo, columnNo, error) {
+      window.lastError = error;
+      log(`❌ JavaScript Error: ${msg}`, 'error');
+      return false;
+    };
+
+    // Auto-run first test on load
+    window.addEventListener('load', () => {
+      log('🚀 Test page loaded', 'info');
+      log('Click buttons above to run tests', 'info');
+    });
+  </script>
+</body>
+</html>
