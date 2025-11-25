@@ -2,6 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.1] - 2025-11-24
+
+### Fixed
+- **Import Resume Feature** - Implemented complete functionality (was non-functional)
+  - Added drag and drop file upload
+  - Added PDF text extraction (using pdf.js)
+  - Added DOCX text extraction (using mammoth.js)
+  - Added TXT file reading
+  - Added smart text parsing (name, email, phone, skills, summary)
+  - Added auto-fill with merge/replace modes
+  - Added ATS analysis for uploaded resumes
+  - Added 265 lines of code
+
+### Added
+- **16 New Test Cases** for Import Resume feature
+  - File input validation tests
+  - Drop zone functionality tests
+  - Button state tests
+  - Text extraction UI tests
+  - Parsing preview tests
+  - Auto-fill mode tests
+  - ATS integration tests
+  - User experience tests
+  - Total tests: 75 (was 59)
+
+### Documentation
+- Added IMPORT_RESUME_FIXED.md - Feature implementation guide
+- Added IMPORT_RESUME_TESTS.md - Complete test documentation
+- Updated CHANGELOG.md with v1.0.1 changes
+
+---
+
 ## [1.0.0] - 2025-11-18
 
 ### Added

@@ -262,9 +262,25 @@
             }
           },
           {
+            name: 'File input accepts correct formats',
+            test: () => {
+              const input = getAppElement('resumeFile');
+              return input && input.accept === '.pdf,.docx,.txt';
+            }
+          },
+          {
             name: 'Drop zone exists',
             test: () => {
               return !!getAppElement('dropZone');
+            }
+          },
+          {
+            name: 'Drop zone is clickable',
+            test: () => {
+              const dz = getAppElement('dropZone');
+              return dz && (dz.classList.contains('cursor-pointer') || 
+                           dz.style.cursor === 'pointer' ||
+                           window.getComputedStyle(dz).cursor === 'pointer');
             }
           },
           {
@@ -274,9 +290,35 @@
             }
           },
           {
+            name: 'Extract button is clickable',
+            test: () => {
+              const btn = getAppElement('btnExtractResume');
+              return btn && !btn.disabled;
+            }
+          },
+          {
+            name: 'Extracted text textarea exists',
+            test: () => {
+              return !!getAppElement('extractedText');
+            }
+          },
+          {
+            name: 'Extracted text textarea is editable',
+            test: () => {
+              const textarea = getAppElement('extractedText');
+              return textarea && !textarea.readOnly;
+            }
+          },
+          {
             name: 'Preview parsed button exists',
             test: () => {
               return !!getAppElement('btnPreviewParsed');
+            }
+          },
+          {
+            name: 'Parsed summary container exists',
+            test: () => {
+              return !!getAppElement('parsedSummary');
             }
           },
           {
@@ -286,10 +328,41 @@
             }
           },
           {
+            name: 'ATS analyze uploaded button exists',
+            test: () => {
+              return !!getAppElement('btnATSupl');
+            }
+          },
+          {
             name: 'Merge/Replace radio buttons exist',
             test: () => {
               const radios = getAppElements('input[name="autofillMode"]');
               return radios.length === 2;
+            }
+          },
+          {
+            name: 'Merge radio is checked by default',
+            test: () => {
+              const mergeRadio = Array.from(getAppElements('input[name="autofillMode"]'))
+                .find(r => r.value === 'merge');
+              return mergeRadio && mergeRadio.checked;
+            }
+          },
+          {
+            name: 'Import section has instructions',
+            test: () => {
+              const section = getAppElement('dropZone');
+              return section && section.textContent.includes('Drop') && section.textContent.includes('click');
+            }
+          },
+          {
+            name: 'Import section has note about extraction',
+            test: () => {
+              const frame = document.getElementById('appFrame');
+              if (!frame) return false;
+              const doc = frame.contentDocument || frame.contentWindow.document;
+              const text = doc.body.textContent;
+              return text.includes('Extraction is best-effort') || text.includes('complex layouts');
             }
           },
         ]

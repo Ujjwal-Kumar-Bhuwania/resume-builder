@@ -1675,6 +1675,263 @@
     });
   }
 
+  // Import Resume Functionality
+  let extractedResumeText = '';
+  let parsedResumeData = null;
+
+  // Drag and drop for resume file
+  if (dropZone && resumeFile) {
+    dropZone.addEventListener('click', () => {
+      resumeFile.click();
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('bg-blue-50', 'border-blue-400');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('bg-blue-50', 'border-blue-400');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('bg-blue-50', 'border-blue-400');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        resumeFile.files = files;
+        handleResumeFile(files[0]);
+      }
+    });
+
+    resumeFile.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleResumeFile(e.target.files[0]);
+      }
+    });
+  }
+
+  // Handle resume file upload
+  async function handleResumeFile(file) {
+    const fileName = file.name.toLowerCase();
+    dropZone.textContent = `📄 ${file.name} - Ready to extract`;
+    
+    if (fileName.endsWith('.txt')) {
+      const text = await file.text();
+      extractedResumeText = text;
+      extractedTextEl.value = text;
+      console.log('✅ TXT file loaded');
+    } else if (fileName.endsWith('.pdf')) {
+      console.log('📄 PDF file detected - attempting extraction...');
+      await extractPDFText(file);
+    } else if (fileName.endsWith('.docx')) {
+      console.log('📄 DOCX file detected - attempting extraction...');
+      await extractDOCXText(file);
+    } else {
+      alert('Unsupported file type. Please use .pdf, .docx, or .txt');
+    }
+  }
+
+  // Extract text from PDF
+  async function extractPDFText(file) {
+    if (typeof pdfjsLib === 'undefined') {
+      alert('PDF.js library not loaded. Please refresh the page.');
+      return;
+    }
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = '';
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items.map(item => item.str).join(' ');
+        fullText += pageText + '\n\n';
+      }
+
+      extractedResumeText = fullText.trim();
+      extractedTextEl.value = extractedResumeText;
+      console.log('✅ PDF text extracted successfully');
+    } catch (error) {
+      console.error('❌ PDF extraction error:', error);
+      alert('Failed to extract PDF text. The PDF may be scanned or protected.');
+    }
+  }
+
+  // Extract text from DOCX
+  async function extractDOCXText(file) {
+    if (typeof mammoth === 'undefined') {
+      alert('Mammoth library not loaded. Please refresh the page.');
+      return;
+    }
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer });
+      extractedResumeText = result.value;
+      extractedTextEl.value = extractedResumeText;
+      console.log('✅ DOCX text extracted successfully');
+    } catch (error) {
+      console.error('❌ DOCX extraction error:', error);
+      alert('Failed to extract DOCX text.');
+    }
+  }
+
+  // Extract Resume button
+  if (btnExtractResume) {
+    btnExtractResume.addEventListener('click', () => {
+      if (!resumeFile.files[0]) {
+        alert('Please select a file first');
+        return;
+      }
+      handleResumeFile(resumeFile.files[0]);
+    });
+  }
+
+  // Parse extracted text into structured data
+  function parseResumeText(text) {
+    const data = {
+      fullName: '',
+      email: '',
+      phone: '',
+      location: '',
+      summary: '',
+      skills: [],
+      experience: [],
+      education: [],
+      projects: []
+    };
+
+    // Extract email
+    const emailMatch = text.match(/[\w.-]+@[\w.-]+\.\w+/);
+    if (emailMatch) data.email = emailMatch[0];
+
+    // Extract phone
+    const phoneMatch = text.match(/(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/);
+    if (phoneMatch) data.phone = phoneMatch[0];
+
+    // Extract name (first line usually)
+    const lines = text.split('\n').filter(l => l.trim());
+    if (lines.length > 0) {
+      data.fullName = lines[0].trim();
+    }
+
+    // Extract skills (look for "Skills" section)
+    const skillsMatch = text.match(/Skills?:?\s*\n?([\s\S]*?)(?=\n\n|Experience|Education|$)/i);
+    if (skillsMatch) {
+      const skillsText = skillsMatch[1];
+      const skills = skillsText.split(/[,\n•·]/).map(s => s.trim()).filter(s => s && s.length > 1 && s.length < 50);
+      data.skills = skills.slice(0, 15).map(name => ({ name, level: 'Intermediate' }));
+    }
+
+    // Extract summary (look for summary/objective section)
+    const summaryMatch = text.match(/(Summary|Objective|Profile):?\s*\n?([\s\S]*?)(?=\n\n|Experience|Skills|Education|$)/i);
+    if (summaryMatch) {
+      data.summary = summaryMatch[2].trim().substring(0, 500);
+    }
+
+    return data;
+  }
+
+  // Preview Parsed button
+  if (btnPreviewParsed) {
+    btnPreviewParsed.addEventListener('click', () => {
+      if (!extractedResumeText) {
+        alert('Please extract text first');
+        return;
+      }
+
+      parsedResumeData = parseResumeText(extractedResumeText);
+      
+      let summary = '<div class="space-y-2">';
+      summary += `<div><strong>Name:</strong> ${parsedResumeData.fullName || 'Not found'}</div>`;
+      summary += `<div><strong>Email:</strong> ${parsedResumeData.email || 'Not found'}</div>`;
+      summary += `<div><strong>Phone:</strong> ${parsedResumeData.phone || 'Not found'}</div>`;
+      summary += `<div><strong>Skills:</strong> ${parsedResumeData.skills.length} found</div>`;
+      summary += `<div><strong>Summary:</strong> ${parsedResumeData.summary ? 'Found' : 'Not found'}</div>`;
+      summary += '</div>';
+
+      parsedSummaryEl.innerHTML = summary;
+      parsedSummaryEl.classList.remove('hidden');
+      console.log('Parsed data:', parsedResumeData);
+    });
+  }
+
+  // Auto-fill from Resume button
+  if (btnAutofillFromResume) {
+    btnAutofillFromResume.addEventListener('click', () => {
+      if (!parsedResumeData) {
+        alert('Please preview parsed data first');
+        return;
+      }
+
+      const mode = document.querySelector('input[name="autofillMode"]:checked')?.value || 'merge';
+
+      if (mode === 'replace') {
+        // Replace mode - clear existing data
+        state.basics.fullName = parsedResumeData.fullName || state.basics.fullName;
+        state.basics.email = parsedResumeData.email || state.basics.email;
+        state.basics.phone = parsedResumeData.phone || state.basics.phone;
+        state.basics.summary = parsedResumeData.summary || state.basics.summary;
+        state.skills = parsedResumeData.skills;
+      } else {
+        // Merge mode - keep existing data, add new
+        if (parsedResumeData.fullName) state.basics.fullName = parsedResumeData.fullName;
+        if (parsedResumeData.email) state.basics.email = parsedResumeData.email;
+        if (parsedResumeData.phone) state.basics.phone = parsedResumeData.phone;
+        if (parsedResumeData.summary) state.basics.summary = parsedResumeData.summary;
+        
+        // Merge skills (avoid duplicates)
+        parsedResumeData.skills.forEach(newSkill => {
+          const exists = state.skills.some(s => s.name.toLowerCase() === newSkill.name.toLowerCase());
+          if (!exists) {
+            state.skills.push(newSkill);
+          }
+        });
+      }
+
+      hydrateFormFromState();
+      rebuildAllLists();
+      render();
+      persistToLocalStorage();
+
+      alert(`Resume data applied in ${mode} mode!`);
+      console.log('✅ Resume data applied');
+    });
+  }
+
+  // ATS Analyze Uploaded Resume
+  if (btnATSupl) {
+    btnATSupl.addEventListener('click', () => {
+      if (!extractedResumeText) {
+        alert('Please extract resume text first');
+        return;
+      }
+
+      const jd = atsJobDesc.value.trim();
+      if (!jd) {
+        alert('Please enter a job description first');
+        return;
+      }
+
+      // Analyze uploaded resume against JD
+      const score = calculateATSScore(extractedResumeText, jd);
+      const missing = findMissingKeywords(extractedResumeText, jd);
+
+      let result = `📊 ATS Analysis of Uploaded Resume\n\n`;
+      result += `Overall Score: ${score}/100\n\n`;
+      result += `Missing Keywords (${missing.length}):\n`;
+      missing.forEach(kw => {
+        result += `• ${kw}\n`;
+      });
+
+      atsOutput.value = result;
+      console.log('✅ ATS analysis complete for uploaded resume');
+    });
+  }
+
   // Init
   function init() {
     const hadData = loadFromLocalStorage();
